@@ -41,6 +41,13 @@ wave: $(BUILD_DIR)
 	    +incdir+../src_v +define+VCD_DUMP -o $(TB_MODULE) $(addprefix ../,$(VERILOG_SOURCES)) && \
 	./$(TB_MODULE) && \
 	dve -vpd vcdplus.vpd &
+
+fsdb: $(BUILD_DIR)
+	cd $(BUILD_DIR) && \
+	vcs -full64 -debug_access+all -sverilog +v2k -timescale=1ns/1ps \
+	    +incdir+../src_v +define+FSDB_DUMP -P $${VERDI_HOME}/share/PLI/VCS/LINUX64/novas.tab \
+	    $${VERDI_HOME}/share/PLI/VCS/LINUX64/pli.a -o $(TB_MODULE) $(addprefix ../,$(VERILOG_SOURCES)) && \
+	./$(TB_MODULE)
 endif
 
 # Icarus Verilog simulation
@@ -81,4 +88,4 @@ test_r5g6b5: sim
 # Test RGBA8888 implementation (after conversion)
 test_rgba8888: sim
 
-.PHONY: all sim wave clean test_r5g6b5 test_rgba8888
+.PHONY: all sim wave fsdb clean test_r5g6b5 test_rgba8888

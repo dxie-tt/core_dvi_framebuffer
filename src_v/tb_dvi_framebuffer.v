@@ -290,10 +290,14 @@ dvi_framebuffer #(
 //-----------------------------------------------------------------
 initial
 begin
-    // VCD dump for waveform viewing
+    // Waveform dump for viewing
     `ifdef VCD_DUMP
         $dumpfile("dump.vcd");
         $dumpvars(0, tb_dvi_framebuffer);
+    `endif
+    `ifdef FSDB_DUMP
+        $fsdbDumpfile("dump.fsdb");
+        $fsdbDumpvars(0, tb_dvi_framebuffer);
     `endif
     
     // Initialize AXI-Lite signals
