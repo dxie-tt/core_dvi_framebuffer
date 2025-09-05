@@ -12,7 +12,7 @@ Based around [Mike Field's](https://github.com/hamsternz) TMDS encoder code.
 #### Features
 
 * HDMI / DVI TMDS output.
-* RGB565 input format.
+* RGBA8888 input format.
 * AXI-4 bus master with burst support.
 * 4KB pixel data prefetch FIFO (which map to BlockRAMs in Xilinx FPGAs).
 * AXI-4 Lite register interface with programmable framebuffer fetch address, enable, interrupt control.
@@ -47,11 +47,11 @@ Example Linux DTS configuration with the framebuffer located @ 0x300_0000 and 80
 ```
     framebuffer {
       compatible = "simple-framebuffer";
-      reg = <0x3000000 (800 * 600 * 2)>;
+      reg = <0x3000000 (800 * 600 * 4)>;
       width = <800>;
       height = <600>;
-      stride = <(800 * 2)>;
-      format = "r5g6b5";
+      stride = <(800 * 4)>;
+      format = "a8r8g8b8";
     }; 
 ```
 

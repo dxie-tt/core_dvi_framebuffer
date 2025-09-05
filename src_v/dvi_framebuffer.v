@@ -398,7 +398,7 @@ localparam V_MAX         = (VIDEO_HEIGHT == 480 && VIDEO_REFRESH == 60) ? 525 :
                            (VIDEO_HEIGHT == 1080 && VIDEO_REFRESH == 60)? 1125:
                                                                           0;
 
-localparam VIDEO_SIZE    = (H_REZ * V_REZ) * 2; // RG565
+localparam VIDEO_SIZE    = (H_REZ * V_REZ) * 4; // RGBA8888
 localparam BUFFER_SIZE   = 1024;
 localparam BURST_LEN     = 32;
 
@@ -530,11 +530,11 @@ wire [31:0] fetch_bytes_w = {22'b0, (outport_arlen_o + 8'd1), 2'b0};
 reg [11:0] fetch_h_pos_q;
 reg [11:0] fetch_v_pos_q;
 
-localparam H_LINE_LEN_X2       = ((H_REZ / 2) - (BURST_LEN / 2));
-localparam H_LINE_LEN_X2_BYTES = H_LINE_LEN_X2 * 2;
+localparam H_LINE_LEN_X2       = ((H_REZ / 2) - (BURST_LEN / 4));
+localparam H_LINE_LEN_X2_BYTES = H_LINE_LEN_X2 * 4;
 
-localparam H_FETCHES_LINE      = ((H_REZ * 2) / BURST_LEN);
-localparam H_FETCHES_LINE_X2   = ((H_REZ * 2) / BURST_LEN) / 2;
+localparam H_FETCHES_LINE      = ((H_REZ * 4) / BURST_LEN);
+localparam H_FETCHES_LINE_X2   = ((H_REZ * 4) / BURST_LEN) / 2;
 
 wire last_fetch_w = config_x2_mode_out_w ? ((fetch_h_pos_q == (H_FETCHES_LINE_X2 - 1)) && (fetch_v_pos_q == (V_REZ - 1))) :
                                            ((fetch_h_pos_q == (H_FETCHES_LINE - 1))    && (fetch_v_pos_q == (V_REZ - 1)));
@@ -607,29 +607,14 @@ assign outport_wlast_o   = 1'b0;
 assign outport_bready_o  = 1'b0;
 
 //-----------------------------------------------------------------
-// RGB expansion
+// RGBA8888 extraction
 //-----------------------------------------------------------------
-reg word_sel_q;
+// RGBA8888 format: [31:24]=R, [23:16]=G, [15:8]=B, [7:0]=A (Alpha ignored)
+wire [7:0] red_w   = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[31:24];
+wire [7:0] green_w = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[23:16];
+wire [7:0] blue_w  = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[15:8];
 
-always @ (posedge clk_i or posedge rst_i)
-if (rst_i)
-    word_sel_q  <= 1'b0;
-else if (!blanking_w && (h_pos_q[0] || !config_x2_mode_out_w))
-    word_sel_q  <= ~word_sel_q;
-else if (!active_q)
-    word_sel_q  <= 1'b0;
-
-wire [7:0] blue_w   = (config_enable_out_w == 1'b0) ? 8'b0 : 
-                       word_sel_q                   ? {pixel_data_w[4+16:0+16],   3'b0} : 
-                                                      {pixel_data_w[4:0],         3'b0};
-wire [7:0] green_w  = (config_enable_out_w == 1'b0) ? 8'b0 : 
-                       word_sel_q                   ? {pixel_data_w[10+16:5+16],  2'b0} : 
-                                                      {pixel_data_w[10:5],        2'b0};
-wire [7:0] red_w   = (config_enable_out_w == 1'b0) ? 8'b0 : 
-                       word_sel_q                   ? {pixel_data_w[15+16:11+16], 3'b0} : 
-                                                      {pixel_data_w[15:11],       3'b0};
-
-assign pixel_accept_w = ~blanking_w & word_sel_q & (h_pos_q[0] || !config_x2_mode_out_w) & active_q;
+assign pixel_accept_w = ~blanking_w & (h_pos_q[0] || !config_x2_mode_out_w) & active_q;
 
 //-----------------------------------------------------------------
 // DVI output

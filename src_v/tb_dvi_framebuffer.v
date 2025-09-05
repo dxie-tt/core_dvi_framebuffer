@@ -121,18 +121,21 @@ reg [31:0] read_addr;
 reg [7:0]  read_count;
 reg [7:0]  read_len;
 
-// Initialize memory with test pattern (R5G6B5 format)
+// Initialize memory with test pattern (RGBA8888 format)
 initial
 begin
     integer i;
     for (i = 0; i < 1024*1024; i = i + 1)
     begin
         // Create a simple gradient pattern
-        // Lower 16 bits: Red gradient (R5G6B5)
-        // Upper 16 bits: Blue gradient (R5G6B5)
-        memory[i] = {5'b0, 6'b0, 5'b11111, 5'b11111, 6'b0, 5'b0}; // Red pixel, Blue pixel
+        // RGBA8888 format: [31:24]=R, [23:16]=G, [15:8]=B, [7:0]=A
+        memory[i] = {8'hFF, 8'h00, 8'h00, 8'hFF}; // Red pixel (R=255, G=0, B=0, A=255)
         if (i % 100 == 0)
-            memory[i] = {5'b11111, 6'b111111, 5'b11111, 5'b11111, 6'b111111, 5'b11111}; // White pixels
+            memory[i] = {8'hFF, 8'hFF, 8'hFF, 8'hFF}; // White pixel
+        else if (i % 200 == 0)
+            memory[i] = {8'h00, 8'hFF, 8'h00, 8'hFF}; // Green pixel
+        else if (i % 300 == 0)
+            memory[i] = {8'h00, 8'h00, 8'hFF, 8'hFF}; // Blue pixel
     end
 end
 
