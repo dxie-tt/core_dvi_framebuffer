@@ -14,14 +14,14 @@ module tb_dvi_framebuffer;
 //-----------------------------------------------------------------
 // Parameters
 //-----------------------------------------------------------------
-parameter VIDEO_WIDTH      = 640;
-parameter VIDEO_HEIGHT     = 480;
+parameter VIDEO_WIDTH      = 640;  // Use supported resolution
+parameter VIDEO_HEIGHT     = 480; // Use supported resolution
 parameter VIDEO_REFRESH    = 60;
 parameter VIDEO_ENABLE     = 1;
 parameter VIDEO_X2_MODE    = 0;
 parameter VIDEO_FB_RAM     = 32'h1000000;
 
-parameter CLK_PERIOD       = 40;  // 25MHz for 640x480@60Hz
+parameter CLK_PERIOD       = 40;  // Keep same clock for simplicity
 parameter CLK_X5_PERIOD    = 8;   // 125MHz
 
 //-----------------------------------------------------------------
@@ -159,7 +159,9 @@ begin
         // Address phase
         if (outport_arvalid && outport_arready)
         begin
-            read_addr       <= outport_araddr[31:2];  // Word aligned
+            // Map framebuffer addresses to memory array
+            // Subtract base address and convert to word address
+            read_addr       <= (outport_araddr - VIDEO_FB_RAM) >> 2;
             read_len        <= outport_arlen;
             read_count      <= 8'b0;
             outport_arready <= 1'b0;
@@ -326,8 +328,10 @@ begin
     // Test 3: Enable framebuffer
     axi_lite_write(8'h0, 32'h1);
     
-    // Let it run for several frames
-    #(CLK_PERIOD * 100000);
+    // Let it run for at least one complete frame
+    // 640x480@60Hz: 800*525 = 420,000 pixels * 40ns = 16.8ms
+    // Run for ~20ms to see at least one frame
+    #(CLK_PERIOD * 500000);
     
     $display("Test completed successfully");
     $finish;
@@ -395,7 +399,18 @@ end
 always @(posedge clk)
 begin
     if (outport_arvalid && outport_arready)
-        $display("AXI Read Request: Addr=0x%08x, Len=%0d", outport_araddr, outport_arlen + 1);
+        $display("Time %0t: AXI Read Request: Addr=0x%08x, Len=%0d", $time, outport_araddr, outport_arlen + 1);
+    if (outport_rvalid && outport_rready)
+        $display("Time %0t: AXI Read Data: Data=0x%08x, Last=%0b", $time, outport_rdata, outport_rlast);
+end
+
+// Monitor video timing
+always @(posedge clk)
+begin
+    if (u_dut.h_pos_q == 0 && u_dut.v_pos_q == 0)
+        $display("Time %0t: Frame start (h=0, v=0)", $time);
+    if (u_dut.active_q && !$past(u_dut.active_q))
+        $display("Time %0t: Active region started", $time);
 end
 
 endmodule
