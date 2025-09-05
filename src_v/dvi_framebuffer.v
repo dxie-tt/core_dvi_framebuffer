@@ -609,10 +609,11 @@ assign outport_bready_o  = 1'b0;
 //-----------------------------------------------------------------
 // RGBA8888 extraction
 //-----------------------------------------------------------------
-// RGBA8888 format: [31:24]=R, [23:16]=G, [15:8]=B, [7:0]=A (Alpha ignored)
-wire [7:0] red_w   = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[31:24];
-wire [7:0] green_w = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[23:16];
-wire [7:0] blue_w  = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[15:8];
+// RGBA8888 format (little-endian): Byte0=R, Byte1=G, Byte2=B, Byte3=A
+// In 32-bit word: [7:0]=R, [15:8]=G, [23:16]=B, [31:24]=A (Alpha ignored)
+wire [7:0] red_w   = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[7:0];
+wire [7:0] green_w = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[15:8];
+wire [7:0] blue_w  = (config_enable_out_w == 1'b0) ? 8'b0 : pixel_data_w[23:16];
 
 assign pixel_accept_w = ~blanking_w & (h_pos_q[0] || !config_x2_mode_out_w) & active_q;
 
