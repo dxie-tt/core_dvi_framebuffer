@@ -44,7 +44,7 @@ wave: $(BUILD_DIR)
 
 fsdb: $(BUILD_DIR)
 	cd $(BUILD_DIR) && \
-	vcs -full64 -debug_access+all -sverilog +v2k -timescale=1ns/1ps \
+	vcs -full64 -debug_access+all -kdb -sverilog +v2k -timescale=1ns/1ps \
 	    +incdir+../src_v +define+FSDB_DUMP -P $${VERDI_HOME}/share/PLI/VCS/LINUX64/novas.tab \
 	    $${VERDI_HOME}/share/PLI/VCS/LINUX64/pli.a -o $(TB_MODULE) $(addprefix ../,$(VERILOG_SOURCES)) && \
 	./$(TB_MODULE)
